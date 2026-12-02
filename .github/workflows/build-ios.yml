@@ -2,13 +2,21 @@ name: Build SchoolFlow for iPhone
 
 on:
   workflow_dispatch:
+    inputs:
+      macos:
+        description: GitHub-hosted macOS image
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+        default: macos-15
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
