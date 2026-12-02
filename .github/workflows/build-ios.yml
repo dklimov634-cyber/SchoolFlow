@@ -1,0 +1,38 @@
+name: Build SchoolFlow for iPhone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iOS app
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project SchoolFlow.xcodeproj -scheme SchoolFlow \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/SchoolFlowBuild" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package the app and widget
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/SchoolFlowBuild/Build/Products/Release-iphoneos/SchoolFlow.app"
+          test -f "$app/SchoolFlow"
+          test -f "$app/PlugIns/SchoolFlowWidget.appex/SchoolFlowWidget"
+          mkdir -p "$RUNNER_TEMP/SchoolFlowPackage/Payload"
+          ditto "$app" "$RUNNER_TEMP/SchoolFlowPackage/Payload/SchoolFlow.app"
+          cd "$RUNNER_TEMP/SchoolFlowPackage"
+          ditto -c -k --keepParent Payload SchoolFlow-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolFlow-unsigned
+          path: ${{ runner.temp }}/SchoolFlowPackage/SchoolFlow-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 3
